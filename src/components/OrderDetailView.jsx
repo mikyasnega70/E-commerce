@@ -1,9 +1,16 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Package } from 'lucide-react'
-import { getStoreLineItems, getStoreOrderRevenue } from '../utils/orders.js'
 import OrderStatusBadge from './OrderStatusBadge.jsx'
 import OrderStatusSelect from './OrderStatusSelect.jsx'
+
+function getStoreLineItems(order, storeId) {
+  return (order.items || []).filter(item => item.storeId === storeId)
+}
+
+function getStoreOrderRevenue(order, storeId) {
+  return getStoreLineItems(order, storeId).reduce((sum, i) => sum + i.price * i.qty, 0)
+}
 
 export default function OrderDetailView({
   order,

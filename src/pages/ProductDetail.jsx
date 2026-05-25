@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ShoppingCart, ArrowLeft, Star, Package, Shield, Truck } from 'lucide-react'
+import { ArrowLeft, Star, Package, Shield, Truck, MessageCircle } from 'lucide-react'
 import { useStore } from '../context/StoreContext.jsx'
 import { useToast } from '../components/Toast.jsx'
 import * as productsApi from '../api/products.js'
@@ -66,9 +66,8 @@ function ReviewSummary({ reviews }) {
 
 export default function ProductDetail() {
   const { storeId, productId } = useParams()
-  const { addToCart, addReview, user } = useStore()
+  const { addReview, user } = useStore()
   const toast = useToast()
-  const [qty, setQty] = useState(1)
   const [reviewForm, setReviewForm] = useState({ rating: 0, title: '', body: '' })
   const [submitting, setSubmitting] = useState(false)
   const [store, setStore] = useState(null)
@@ -137,22 +136,6 @@ export default function ProductDetail() {
       ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
       : 0
 
-  const handleAddToCart = () => {
-    if (qty > product.stock) {
-      toast(`Only ${product.stock} in stock`, 'error')
-      return
-    }
-    let added = false
-    for (let i = 0; i < qty; i++) {
-      if (addToCart(product, displayStoreId)) {
-        added = true
-      }
-    }
-    if (added) {
-      toast(`${product.name} added to cart!`)
-    }
-  }
-
   const handleSubmitReview = async e => {
     e.preventDefault()
     if (!user) {
@@ -216,19 +199,12 @@ export default function ProductDetail() {
           </p>
 
           <div className="flex items-center gap-4 mb-6">
-            <div className="flex items-center border rounded-lg overflow-hidden">
-              <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} className="px-3 py-2 hover:bg-gray-100 transition-colors">−</button>
-              <span className="px-4 py-2 font-medium">{qty}</span>
-              <button type="button" onClick={() => setQty(Math.min(product.stock, qty + 1))} className="px-3 py-2 hover:bg-gray-100 transition-colors">+</button>
-            </div>
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={product.stock < 1}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg font-medium btn-primary disabled:opacity-50"
+            <Link
+              to={`/store/${displayStoreId}`}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg font-medium btn-primary"
             >
-              <ShoppingCart size={18} /> Add to Cart
-            </button>
+              <MessageCircle size={18} /> Visit Store to Order
+            </Link>
           </div>
 
           {product.stock < 1 ? (

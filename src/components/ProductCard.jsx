@@ -1,25 +1,11 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { ShoppingCart, Star } from 'lucide-react'
-import { useStore } from '../context/StoreContext.jsx'
-import { useToast } from './Toast.jsx'
+import { Star } from 'lucide-react'
 
 export default function ProductCard({ product, storeId }) {
-  const { addToCart } = useStore()
-  const toast = useToast()
   const sid = storeId ?? product.storeId
   const reviewCount = product.review_count ?? 0
   const avgRating = reviewCount > 0 ? Math.round(product.avg_rating ?? 0) : 0
-
-  const handleAdd = () => {
-    if (product.stock < 1) {
-      toast('Out of stock', 'error')
-      return
-    }
-    if (addToCart(product, sid)) {
-      toast(`${product.name} added to cart!`)
-    }
-  }
 
   return (
     <div className="card group hover:shadow-md transition-shadow duration-200">
@@ -46,18 +32,12 @@ export default function ProductCard({ product, storeId }) {
         </div>
         <div className="flex items-center justify-between">
           <span className="text-lg font-bold text-primary">${product.price.toFixed(2)}</span>
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={product.stock < 1}
-            className="flex items-center gap-1.5 bg-primary text-white text-sm px-3 py-1.5 rounded-lg hover:bg-opacity-90 transition-all disabled:opacity-50"
-          >
-            <ShoppingCart size={14} /> Add
-          </button>
+          {product.stock < 1 ? (
+            <span className="text-xs text-red-400 font-medium">Out of stock</span>
+          ) : product.stock < 10 ? (
+            <span className="text-xs text-orange-500">Only {product.stock} left</span>
+          ) : null}
         </div>
-        {product.stock > 0 && product.stock < 10 && (
-          <p className="text-xs text-orange-500 mt-1">Only {product.stock} left</p>
-        )}
       </div>
     </div>
   )

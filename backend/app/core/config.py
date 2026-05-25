@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     CLOUDINARY_API_KEY: str = ""
     CLOUDINARY_API_SECRET: str = ""
 
+    # Chapa payment
+    CHAPA_SECRET_KEY: str = ""
+    CHAPA_WEBHOOK_SECRET: str = ""
+    FRONTEND_URL: str = "http://localhost:5173"
+
     @property
     def cloudinary_enabled(self) -> bool:
         return bool(self.CLOUDINARY_CLOUD_NAME and self.CLOUDINARY_API_KEY and self.CLOUDINARY_API_SECRET)

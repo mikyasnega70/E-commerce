@@ -20,6 +20,7 @@ class Order(Base):
     shipping_address: Mapped[str] = mapped_column(String, nullable=False)
     shipping_city: Mapped[str] = mapped_column(String, nullable=False)
     shipping_zip: Mapped[str] = mapped_column(String, nullable=False)
+    buyer_phone: Mapped[str | None] = mapped_column(String, nullable=True)
     card_last4: Mapped[str] = mapped_column(String(4), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

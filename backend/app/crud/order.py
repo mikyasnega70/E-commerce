@@ -47,6 +47,7 @@ def create_order(db: Session, data: OrderCreate, buyer_id: int) -> Order:
         shipping_address=data.shipping_address,
         shipping_city=data.shipping_city,
         shipping_zip=data.shipping_zip,
+        buyer_phone=data.buyer_phone,
         card_last4=data.card_last4,
     )
     db.add(order)
@@ -71,7 +72,10 @@ def create_order(db: Session, data: OrderCreate, buyer_id: int) -> Order:
 def get_orders_by_buyer(db: Session, buyer_id: int) -> list[Order]:
     return (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product))
+        .options(
+            joinedload(Order.items).joinedload(OrderItem.product),
+            joinedload(Order.buyer),
+        )
         .filter(Order.buyer_id == buyer_id)
         .order_by(Order.created_at.desc())
         .all()
@@ -102,7 +106,10 @@ def get_orders_by_store(db: Session, store_id: int) -> list[Order]:
     """Return all orders that contain at least one product from the given store."""
     return (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product))
+        .options(
+            joinedload(Order.items).joinedload(OrderItem.product),
+            joinedload(Order.buyer),
+        )
         .join(OrderItem, OrderItem.order_id == Order.id)
         .join(Product, Product.id == OrderItem.product_id)
         .filter(Product.store_id == store_id)

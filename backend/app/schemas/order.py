@@ -19,6 +19,7 @@ class OrderCreate(BaseModel):
     shipping_address: str
     shipping_city: str
     shipping_zip: str
+    buyer_phone: str | None = None
     card_last4: str
 
 
@@ -49,6 +50,9 @@ class OrderOut(BaseModel):
     shipping_address: str
     shipping_city: str
     shipping_zip: str
+    buyer_phone: str | None = None
     card_last4: str
     created_at: datetime
     items: list[OrderItemOut] = []
+    buyer_name: str | None = None
+    buyer_email: str | None = None

@@ -18,3 +18,4 @@ class User(Base):
     stores: Mapped[list["Store"]] = relationship("Store", back_populates="owner")  # noqa: F821
     orders: Mapped[list["Order"]] = relationship("Order", back_populates="buyer")  # noqa: F821
     reviews: Mapped[list["Review"]] = relationship("Review", back_populates="author")  # noqa: F821
+    subscription: Mapped["Subscription | None"] = relationship("Subscription", back_populates="user", uselist=False)  # noqa: F821

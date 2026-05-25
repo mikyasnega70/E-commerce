@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, orders, products, reviews, stores, uploads
+from app.api import auth, orders, products, reviews, stores, subscriptions, uploads
 from app.core.config import settings
 
 app = FastAPI(title="ShopHub API")
@@ -27,6 +27,7 @@ app.include_router(products.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(reviews.router, prefix="/api")
 app.include_router(uploads.router, prefix="/api")
+app.include_router(subscriptions.router, prefix="/api")
 
 
 @app.get("/")

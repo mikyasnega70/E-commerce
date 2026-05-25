@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_active_subscription
 from app.crud import product as product_crud
 from app.crud import review as review_crud
 from app.crud import store as store_crud
@@ -60,7 +60,7 @@ def list_stores(
 def create_store(
     data: StoreCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_active_subscription),
 ) -> StoreOut:
     store = store_crud.create_store(db, data, owner_id=current_user.id)
     return _build_store_out(store, db)
@@ -79,7 +79,7 @@ def update_store(
     store_id: int,
     data: StoreUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_active_subscription),
 ) -> StoreOut:
     store = store_crud.get_store_by_id(db, store_id)
     if not store:
@@ -94,7 +94,7 @@ def update_store(
 def delete_store(
     store_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_active_subscription),
 ) -> None:
     store = store_crud.get_store_by_id(db, store_id)
     if not store:

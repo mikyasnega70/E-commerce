@@ -17,7 +17,7 @@ export default function Footer() {
             <h4 className="text-white font-semibold mb-3">Sell</h4>
             <ul className="space-y-2 text-sm">
               <li><Link to="/dashboard" className="hover:text-white transition-colors">Start Selling</Link></li>
-              <li><a href="#" className="hover:text-white transition-colors">Pricing</a></li>
+              <li><Link to="/pricing" className="hover:text-white transition-colors">Pricing</Link></li>
               <li><a href="#" className="hover:text-white transition-colors">Features</a></li>
             </ul>
           </div>
@@ -25,8 +25,7 @@ export default function Footer() {
             <h4 className="text-white font-semibold mb-3">Shop</h4>
             <ul className="space-y-2 text-sm">
               <li><Link to="/" className="hover:text-white transition-colors">Explore Stores</Link></li>
-              <li><Link to="/cart" className="hover:text-white transition-colors">My Cart</Link></li>
-              <li><a href="#" className="hover:text-white transition-colors">Track Order</a></li>
+              <li><Link to="/search" className="hover:text-white transition-colors">Search Products</Link></li>
             </ul>
           </div>
           <div>

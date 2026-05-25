@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_token
 from app.crud.token_blacklist import is_blacklisted
 from app.crud.user import get_user_by_id
+from app.crud.subscription import get_subscription
 from app.db.session import get_db
 from app.models.user import User
 
@@ -53,3 +54,17 @@ def get_current_user_optional(
         return get_user_by_id(db, int(user_id))
     except HTTPException:
         return None
+
+
+def require_active_subscription(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    """Raises 403 if the user does not have an active subscription."""
+    sub = get_subscription(db, current_user.id)
+    if not sub or sub.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="An active subscription is required. Please subscribe at /pricing.",
+        )
+    return current_user

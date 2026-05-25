@@ -36,16 +36,22 @@ def _serialize_order(order: Order) -> OrderOut:
         shipping_address=order.shipping_address,
         shipping_city=order.shipping_city,
         shipping_zip=order.shipping_zip,
+        buyer_phone=order.buyer_phone,
         card_last4=order.card_last4,
         created_at=order.created_at,
         items=items_out,
+        buyer_name=order.buyer.name if order.buyer else None,
+        buyer_email=order.buyer.email if order.buyer else None,
     )
 
 
 def _load_order(db: Session, order_id: int) -> Order | None:
     return (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product))
+        .options(
+            joinedload(Order.items).joinedload(OrderItem.product),
+            joinedload(Order.buyer),
+        )
         .filter(Order.id == order_id)
         .first()
     )

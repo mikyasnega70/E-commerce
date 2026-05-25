@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Package, DollarSign, Eye, Trash2, Store, Edit, X, ShoppingBag } from 'lucide-react'
+import { Plus, Package, Eye, Trash2, Store, Edit, X, ShoppingBag, Copy, Check } from 'lucide-react'
 import { useStore } from '../context/StoreContext.jsx'
 import { useToast } from '../components/Toast.jsx'
 import ImageUpload from '../components/ImageUpload.jsx'
 import StoreOrdersPanel from '../components/StoreOrdersPanel.jsx'
-import { getStoreOrderRevenue } from '../utils/orders.js'
+import SubscriptionBanner from '../components/SubscriptionBanner.jsx'
 
 const emptyProduct = { name: '', description: '', price: '', stock: '', image: '', category: '' }
 const emptyStore = { name: '', description: '', category: 'Electronics', banner: '' }
@@ -26,17 +26,40 @@ export default function Dashboard() {
     getStoreOrders,
     updateOrderStatus,
   } = useStore()
+
   const toast = useToast()
+  const [sub, setSub] = useState(null)
+  const canManage = sub?.status === 'active'
+
+  const [copiedStoreId, setCopiedStoreId] = useState(null)
+  const copyStoreLink = (e, storeId) => {
+    e.stopPropagation()
+    const url = `${window.location.origin}/store/${storeId}`
+    navigator.clipboard.writeText(url)
+    setCopiedStoreId(storeId)
+    setTimeout(() => setCopiedStoreId(null), 2000)
+    toast('Store link copied!')
+  }
 
   const [showCreateStore, setShowCreateStore] = useState(false)
-  const [editingStore, setEditingStore] = useState(null)       // store object being edited
+  const [editingStore, setEditingStore] = useState(null)
   const [showAddProduct, setShowAddProduct] = useState(false)
-  const [editingProduct, setEditingProduct] = useState(null)   // product object being edited
+  const [editingProduct, setEditingProduct] = useState(null)
   const [storeForm, setStoreForm] = useState(emptyStore)
   const [productForm, setProductForm] = useState(emptyProduct)
   const [activeStoreId, setActiveStoreId] = useState(null)
-  const [confirmDelete, setConfirmDelete] = useState(null)     // { type: 'store'|'product', id, storeId? }
-  const [activeTab, setActiveTab] = useState('products')       // 'products' | 'orders'
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [activeTab, setActiveTab] = useState('products')
+
+  const totalProducts = myStores.reduce((sum, s) => sum + s.products.length, 0)
+  const activeStore = myStores.find(s => s.id === activeStoreId) || myStores[0]
+  const storeOrders = activeStore ? getStoreOrders(activeStore.id) : []
+
+  useEffect(() => {
+    if (activeStore?.id && activeTab === 'orders') {
+      refreshStoreOrders(activeStore.id).catch(() => {})
+    }
+  }, [activeStore?.id, activeTab, refreshStoreOrders])
 
   if (authLoading) {
     return <div className="text-center py-20 text-gray-400">Loading...</div>
@@ -53,21 +76,6 @@ export default function Dashboard() {
     )
   }
 
-  const totalProducts = myStores.reduce((sum, s) => sum + s.products.length, 0)
-  const activeStore = myStores.find(s => s.id === activeStoreId) || myStores[0]
-  const storeOrders = activeStore ? getStoreOrders(activeStore.id) : []
-  const storeRevenue = storeOrders.reduce(
-    (sum, o) => sum + getStoreOrderRevenue(o, activeStore?.id),
-    0
-  )
-
-  useEffect(() => {
-    if (activeStore?.id && activeTab === 'orders') {
-      refreshStoreOrders(activeStore.id).catch(() => {})
-    }
-  }, [activeStore?.id, activeTab, refreshStoreOrders])
-
-  // --- Store handlers ---
   const handleCreateStore = async (e) => {
     e.preventDefault()
     try {
@@ -110,7 +118,6 @@ export default function Dashboard() {
     }
   }
 
-  // --- Product handlers ---
   const handleAddProduct = async (e) => {
     e.preventDefault()
     try {
@@ -172,18 +179,25 @@ export default function Dashboard() {
           <h1 className="text-2xl font-bold">Seller Dashboard</h1>
           <p className="text-gray-500 text-sm mt-0.5">Welcome back, {user.name}</p>
         </div>
-        <button onClick={() => setShowCreateStore(true)} className="btn-primary flex items-center gap-2">
+        <button
+          onClick={() => {
+            if (!canManage) { toast('Subscribe to create a store', 'error'); return }
+            setShowCreateStore(true)
+          }}
+          className="btn-primary flex items-center gap-2"
+        >
           <Plus size={16} /> New Store
         </button>
       </div>
 
+      <SubscriptionBanner onSubLoaded={setSub} />
+
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-3 gap-4 mb-8">
         {[
           { label: 'My Stores', value: myStores.length, icon: <Store size={20} className="text-primary" /> },
           { label: 'Total Products', value: totalProducts, icon: <Package size={20} className="text-accent" /> },
           { label: 'Store Orders', value: storeOrders.length, icon: <ShoppingBag size={20} className="text-secondary" /> },
-          { label: 'Store Revenue', value: `$${storeRevenue.toFixed(2)}`, icon: <DollarSign size={20} className="text-green-500" /> },
         ].map((stat, i) => (
           <div key={i} className="card p-5">
             <div className="flex items-center justify-between mb-2">
@@ -200,7 +214,15 @@ export default function Dashboard() {
           <Store size={48} className="mx-auto mb-4 text-gray-300" />
           <h3 className="text-lg font-semibold mb-2">No stores yet</h3>
           <p className="text-gray-400 mb-4">Create your first store to start selling</p>
-          <button onClick={() => setShowCreateStore(true)} className="btn-primary">Create Store</button>
+          <button
+            onClick={() => {
+              if (!canManage) { toast('Subscribe to create a store', 'error'); return }
+              setShowCreateStore(true)
+            }}
+            className="btn-primary"
+          >
+            Create Store
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -220,14 +242,24 @@ export default function Dashboard() {
                     <p className="text-xs text-gray-400">{store.products.length} products</p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button onClick={(e) => openEditStore(store, e)} className="p-1 text-gray-400 hover:text-primary transition-colors">
+                    <button
+                      onClick={(e) => { if (!canManage) return; openEditStore(store, e) }}
+                      className={`p-1 transition-colors ${canManage ? 'text-gray-400 hover:text-primary' : 'text-gray-200 cursor-not-allowed'}`}
+                      title={canManage ? 'Edit store' : 'Subscription required'}
+                    >
                       <Edit size={14} />
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); setConfirmDelete({ type: 'store', id: store.id }) }}
-                      className="p-1 text-gray-400 hover:text-red-500 transition-colors">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); if (!canManage) return; setConfirmDelete({ type: 'store', id: store.id }) }}
+                      className={`p-1 transition-colors ${canManage ? 'text-gray-400 hover:text-red-500' : 'text-gray-200 cursor-not-allowed'}`}
+                      title={canManage ? 'Delete store' : 'Subscription required'}
+                    >
                       <Trash2 size={14} />
                     </button>
-                    <Link to={`/store/${store.id}`} onClick={e => e.stopPropagation()} className="p-1 text-gray-400 hover:text-primary transition-colors">
+                    <button onClick={(e) => copyStoreLink(e, store.id)} className="p-1 text-gray-400 hover:text-primary transition-colors" title="Copy store link">
+                      {copiedStoreId === store.id ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+                    </button>
+                    <Link to={`/store/${store.id}`} onClick={e => e.stopPropagation()} className="p-1 text-gray-400 hover:text-primary transition-colors" title="View store">
                       <Eye size={14} />
                     </Link>
                   </div>
@@ -236,7 +268,7 @@ export default function Dashboard() {
             ))}
           </div>
 
-          {/* Active store: products & orders */}
+          {/* Active store panel */}
           {activeStore && (
             <div className="lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -254,7 +286,7 @@ export default function Dashboard() {
                     onClick={() => setActiveTab('orders')}
                     className={`px-3 py-1.5 text-sm rounded-md transition-colors flex items-center gap-1.5 ${activeTab === 'orders' ? 'bg-white shadow-sm font-medium text-primary' : 'text-gray-500 hover:text-gray-700'}`}
                   >
-                    <ShoppingBag size={14} /> Store Orders
+                    <ShoppingBag size={14} /> Orders
                     {storeOrders.length > 0 && (
                       <span className="bg-primary text-white text-xs px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center">
                         {storeOrders.length}
@@ -267,7 +299,10 @@ export default function Dashboard() {
               {activeTab === 'products' && (
                 <>
                   <div className="flex justify-end mb-3">
-                    <button onClick={() => setShowAddProduct(true)} className="flex items-center gap-1.5 text-sm btn-primary py-1.5 px-3">
+                    <button
+                      onClick={() => { if (!canManage) { toast('Subscription required to add products', 'error'); return } setShowAddProduct(true) }}
+                      className={`flex items-center gap-1.5 text-sm py-1.5 px-3 ${canManage ? 'btn-primary' : 'bg-gray-200 text-gray-400 rounded-lg cursor-not-allowed'}`}
+                    >
                       <Plus size={14} /> Add Product
                     </button>
                   </div>
@@ -287,11 +322,16 @@ export default function Dashboard() {
                           </div>
                           <p className="font-bold text-primary">${p.price.toFixed(2)}</p>
                           <div className="flex items-center gap-1">
-                            <button onClick={() => openEditProduct(p)} className="p-1.5 text-gray-400 hover:text-primary transition-colors">
+                            <button
+                              onClick={() => { if (!canManage) return; openEditProduct(p) }}
+                              className={`p-1.5 transition-colors ${canManage ? 'text-gray-400 hover:text-primary' : 'text-gray-200 cursor-not-allowed'}`}
+                            >
                               <Edit size={15} />
                             </button>
-                            <button onClick={() => setConfirmDelete({ type: 'product', id: p.id, storeId: activeStore.id })}
-                              className="p-1.5 text-gray-400 hover:text-red-500 transition-colors">
+                            <button
+                              onClick={() => { if (!canManage) return; setConfirmDelete({ type: 'product', id: p.id, storeId: activeStore.id }) }}
+                              className={`p-1.5 transition-colors ${canManage ? 'text-gray-400 hover:text-red-500' : 'text-gray-200 cursor-not-allowed'}`}
+                            >
                               <Trash2 size={15} />
                             </button>
                           </div>
@@ -307,15 +347,6 @@ export default function Dashboard() {
                   orders={storeOrders}
                   storeId={activeStore.id}
                   storeName={activeStore.name}
-                  onStatusUpdate={async (orderId, status) => {
-                    try {
-                      await updateOrderStatus(orderId, status)
-                      toast('Order status updated')
-                    } catch (err) {
-                      toast(err.message || 'Could not update status', 'error')
-                      throw err
-                    }
-                  }}
                 />
               )}
             </div>
@@ -323,9 +354,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* ── Modals ── */}
-
-      {/* Create Store */}
+      {/* Modals */}
       {showCreateStore && (
         <StoreModal
           title="Create New Store"
@@ -374,7 +403,6 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Confirm Delete */}
       {confirmDelete && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl w-full max-w-sm p-6 text-center">
@@ -402,8 +430,6 @@ export default function Dashboard() {
     </div>
   )
 }
-
-// ── Shared modal components ──
 
 function StoreModal({ title, form, setForm, onSubmit, onClose, submitLabel, onUploadFile }) {
   const storeCategories = ['Electronics', 'Fashion', 'Home & Living', 'Beauty', 'Sports', 'Food', 'Books', 'Other']
@@ -434,7 +460,7 @@ function StoreModal({ title, form, setForm, onSubmit, onClose, submitLabel, onUp
           </div>
           <ImageUpload
             label="Banner Image"
-            aspectHint="Recommended: 1200×400"
+            aspectHint="Recommended: 1200x400"
             value={form.banner}
             onChange={val => setForm({ ...form, banner: val })}
             onUploadFile={onUploadFile}
@@ -465,14 +491,8 @@ function ProductModal({ title, form, setForm, onSubmit, onClose, submitLabel, on
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Description</label>
-            <textarea
-              required
-              value={form.description}
-              onChange={e => setForm({ ...form, description: e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
-              rows={3}
-              placeholder="Describe your product for buyers"
-            />
+            <textarea required value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none" rows={3} placeholder="Describe your product for buyers" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -493,7 +513,7 @@ function ProductModal({ title, form, setForm, onSubmit, onClose, submitLabel, on
           </div>
           <ImageUpload
             label="Product Image"
-            aspectHint="Recommended: 800×800 (square)"
+            aspectHint="Recommended: 800x800 (square)"
             value={form.image}
             onChange={val => setForm({ ...form, image: val })}
             onUploadFile={onUploadFile}

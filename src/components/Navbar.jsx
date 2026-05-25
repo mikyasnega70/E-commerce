@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { ShoppingCart, Store, Menu, X, LogOut, Search } from 'lucide-react'
+import { Store, Menu, X, LogOut, Search } from 'lucide-react'
 import { useStore } from '../context/StoreContext.jsx'
 
 export default function Navbar() {
-  const { cartCount, user, logout, setCartOpen, stores } = useStore()
+  const { user, logout, stores } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -27,7 +27,6 @@ export default function Navbar() {
     }
   }
 
-  // Build suggestions from all products
   useEffect(() => {
     if (!searchQuery.trim()) { setSuggestions([]); return }
     const q = searchQuery.toLowerCase()
@@ -40,7 +39,6 @@ export default function Navbar() {
     setSuggestions(results)
   }, [searchQuery, stores])
 
-  // Close suggestions on outside click
   useEffect(() => {
     const handler = (e) => { if (!searchRef.current?.contains(e.target)) setSuggestions([]) }
     document.addEventListener('mousedown', handler)
@@ -66,7 +64,7 @@ export default function Navbar() {
             ShopHub
           </Link>
 
-          {/* Global Search — desktop */}
+          {/* Search — desktop */}
           <div ref={searchRef} className="hidden md:block relative flex-1 max-w-sm">
             <form onSubmit={handleSearch}>
               <div className="relative">
@@ -80,7 +78,6 @@ export default function Navbar() {
                 />
               </div>
             </form>
-            {/* Suggestions dropdown */}
             {suggestions.length > 0 && (
               <div className="absolute top-full mt-1 left-0 right-0 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden">
                 {suggestions.map(p => (
@@ -110,8 +107,8 @@ export default function Navbar() {
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-5 flex-shrink-0">
             <button onClick={handleExplore} className="text-gray-600 hover:text-primary transition-colors text-sm">Explore</button>
+            <Link to="/pricing" className="text-gray-600 hover:text-primary transition-colors text-sm">Pricing</Link>
             <Link to="/dashboard" className="text-gray-600 hover:text-primary transition-colors text-sm">My Store</Link>
-            {user && <Link to="/orders" className="text-gray-600 hover:text-primary transition-colors text-sm">My Orders</Link>}
             {user ? (
               <div className="flex items-center gap-3">
                 <Link to="/account" className="text-sm text-gray-600 hover:text-primary transition-colors">Hi, {user.name}</Link>
@@ -122,14 +119,6 @@ export default function Navbar() {
             ) : (
               <Link to="/login" className="btn-primary text-sm">Sign In</Link>
             )}
-            <button onClick={() => setCartOpen(true)} className="relative p-2 text-gray-600 hover:text-primary transition-colors">
-              <ShoppingCart size={22} />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-primary text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </button>
           </div>
 
           {/* Mobile right side */}
@@ -137,21 +126,13 @@ export default function Navbar() {
             <button onClick={() => setSearchOpen(!searchOpen)} className="p-2 text-gray-600">
               <Search size={20} />
             </button>
-            <button onClick={() => setCartOpen(true)} className="relative p-2">
-              <ShoppingCart size={22} />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-primary text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </button>
             <button onClick={() => setMenuOpen(!menuOpen)}>
               {menuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </div>
 
-        {/* Mobile search bar */}
+        {/* Mobile search */}
         {searchOpen && (
           <div className="md:hidden pb-3">
             <form onSubmit={handleSearch} className="relative">
@@ -174,7 +155,6 @@ export default function Navbar() {
         <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 flex flex-col gap-4">
           <button onClick={handleExplore} className="text-gray-700 text-left">Explore</button>
           <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="text-gray-700">My Store</Link>
-          {user && <Link to="/orders" onClick={() => setMenuOpen(false)} className="text-gray-700">My Orders</Link>}
           {user && <Link to="/account" onClick={() => setMenuOpen(false)} className="text-gray-700">My Account</Link>}
           {user ? (
             <button onClick={() => { handleLogout(); setMenuOpen(false) }} className="text-left text-red-500">Logout</button>
